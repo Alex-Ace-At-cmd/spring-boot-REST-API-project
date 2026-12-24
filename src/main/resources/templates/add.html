@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security6">
+<head>
+    <title>Add movies</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+</head>
+
+<body>
+
+<div class="container-fluid">
+        <div class="row">
+
+            <nav class="navbar navbar-light bg-light" >
+                <div class="container-fluid">
+
+                    <div sec:authorize="isAuthenticated()" class="d-flex align-items-center gap-3">
+
+                        <span sec:authentication="principal.email"></span>
+
+                        <span th:each="role : ${#authentication.principal.roles}"
+                              th:text="${role.role + ' '}">
+                    </span>
+
+                    </div>
+
+                    <div sec:authorize="isAuthenticated()"
+                         class="d-flex align-items-center gap-3 ms-auto">
+
+
+                        <a th:href="@{/user/profile}" class="nav-link">
+                            <b>
+                                <span sec:authentication="name" class="btn-outline theme-accent ms-auto"></span>
+                            </b>
+                        </a>
+
+
+
+                        <form th:action="@{/logout}"
+                              method="post"
+                              style="display:inline;">
+                            <button type="submit" class="btn btn-info ms-auto">Logout</button>
+                        </form>
+
+                    </div>
+                </div>
+            </nav>
+
+            <aside class="text-center col-2 bg-light min-vh-100" >
+
+                <div class="nav nav-pills flex-column">
+
+                    <a sec:authorize="hasRole('ADMIN')"
+                       th:href="@{/admin}"
+                       class="nav-link">
+                        Admin
+                    </a>
+
+                    <a sec:authorize="hasAnyRole('USER','ADMIN')"
+                       th:href="@{/user}"
+                       class="nav-link active">
+                        User
+                    </a>
+
+                </div>
+
+            </aside>
+            <main class="col-10">
+
+    <h1>Add new movies</h1>
+
+    <ul class="nav nav-tabs">
+
+        <li class="nav-item">
+            <a class="nav-link" th:href="@{/movies}">
+                Movies
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link active" href="#">
+                Add movie
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link" th:href="@{/user}">
+                User
+            </a>
+        </li>
+
+    </ul>
+
+    <form th:action="@{/movies/add}" th:object="${newMovie}" method="post"
+          class="text-center mt-5 mx-auto" style="max-width: 400px;">
+        <label class="form-label fw-bold">Name</label>
+        <input type="text" th:field="*{name}" class="form-control" >
+
+        <span th:if="${#fields.hasErrors('name')}"
+              th:errors="*{name}"
+              style="color:red"></span>
+        <br><br>
+
+
+        <label class="form-label fw-bold">Year</label>
+        <input type="number" th:field="*{year}" class="form-control" >
+
+        <span th:if="${#fields.hasErrors('year')}"
+              th:errors="*{year}"
+              style="color:red"></span>
+        <br><br>
+
+
+        <label class="form-label fw-bold">Director</label>
+        <input type="text" th:field="*{director}" class="form-control" >
+
+        <span th:if="${#fields.hasErrors('director')}"
+              th:errors="*{director}"
+              style="color:red"></span>
+        <br><br>
+
+
+
+        <button type="submit" class="btn btn-info">Add</button>
+
+
+    </form>
+            </main>
+        </div>
+</div>
+</body>

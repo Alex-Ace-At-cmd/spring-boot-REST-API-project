@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security6">
+<head>
+    <title>Users</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+</head>
+
+<body>
+<div class="container-fluid">
+    <div class="row">
+
+        <nav class="navbar navbar-light bg-light" >
+            <div class="container-fluid">
+
+                <div sec:authorize="isAuthenticated()" class="d-flex align-items-center gap-3">
+
+                    <span sec:authentication="principal.email"></span>
+
+                    <span th:each="role : ${#authentication.principal.roles}"
+                          th:text="${role.role}">
+                    </span>
+
+                </div>
+
+                <div sec:authorize="isAuthenticated()"
+                     class="d-flex align-items-center gap-3 ms-auto">
+
+
+                    <a th:href="@{/user/profile}" class="nav-link">
+                        <b>
+                            <span sec:authentication="name" class="btn-outline theme-accent ms-auto"></span>
+                        </b>
+                    </a>
+
+
+
+                    <form th:action="@{/logout}"
+                          method="post"
+                          style="display:inline;">
+                        <button type="submit" class="btn btn-info ms-auto">Logout</button>
+                    </form>
+
+                </div>
+            </div>
+        </nav>
+
+        <aside class="text-center col-2 bg-light min-vh-100" >
+
+            <div class="nav nav-pills flex-column">
+
+                <a sec:authorize="hasRole('ADMIN')"
+                   th:href="@{/admin}"
+                   class="nav-link active">
+                    Admin
+                </a>
+
+                <a sec:authorize="hasAnyRole('USER','ADMIN')"
+                   th:href="@{/user}"
+                   class="nav-link">
+                    User
+                </a>
+
+            </div>
+
+        </aside>
+        <main class="col-10">
+
+            <h1>Admin panel</h1>
+
+                <ul class="nav nav-tabs">
+
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#">
+                            All users
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/users/new}">
+                            Add user
+                        </a>
+                    </li>
+
+
+
+                </ul>
+
+                <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <span th:text="${errorMessage}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+
+                <table class="table table-striped">
+                    <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Role</th>
+
+                        <th>Delete</th>
+                        <th>Edit</th>
+
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="user: ${users}">
+                        <td th:text="${user.username}"></td>
+                        <td th:text="${user.email}"></td>
+                        <td>
+                            <span th:each="role : ${user.roles}"
+                                class="badge bg-secondary me-1"
+                                th:text="${role.role.toString().replaceAll('ROLE_', ' ')}">
+                            </span>
+                        </td>
+                        <td>
+                            <button type="button"
+                                    class="btn btn-outline-info"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#deleteUserModal"
+                                    th:data-id="${user.id}"
+                                    th:data-username="${user.username}"
+                                    th:data-email="${user.email}"
+                                    th:data-roles="${#strings.listJoin(user.roles.![id], ',')}">
+                                Delete
+                            </button>
+                        </td>
+                        <td>
+                            <button type="button"
+                                    class="btn btn-outline-info"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#editUserModal"
+                                    th:data-id="${user.id}"
+                                    th:data-username="${user.username}"
+                                    th:data-email="${user.email}"
+                                    th:data-roles="${#strings.listJoin(user.roles.![id], ',')}">
+                                Edit
+                            </button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+
+            <div class="modal fade" id="deleteUserModal" tabindex="-1">
+
+                <div class="modal-dialog">
+                    <div class="modal-content">
+
+                        <form th:action="@{/admin/users/delete}" method="post">
+
+                            <div class="modal-header">
+                                <h5 class="modal-title">Delete user</h5>
+
+                                <button type="button"
+                                        class="btn-close"
+                                        data-bs-dismiss="modal">
+                                </button>
+                            </div>
+
+                            <div class="modal-body">
+
+
+                                <input type="hidden" id="deleteUserId" name="id">
+
+
+                                <input type="hidden"
+                                       th:name="${_csrf.parameterName}"
+                                       th:value="${_csrf.token}"/>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Username</label>
+                                    <input type="text"
+                                           id="deleteUsername"
+                                           name="username"
+                                           class="form-control" readonly>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Password</label>
+                                    <input type="password"
+                                           id="deletePassword"
+                                           name="password"
+                                           class="form-control" readonly>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Email</label>
+                                    <input type="email"
+                                           id="deleteEmail"
+                                           name="email"
+                                           class="form-control" readonly>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Roles:</label>
+
+                                    <div th:each="role : ${allRoles}">
+                                        <div class="form-check">
+                                            <input class="form-check-input"
+                                                   type="checkbox"
+                                                   th:value="${role.id}"
+                                                   name="selectedRoleIdsFD" disabled>
+
+                                            <label class="form-check-label"
+                                                   th:text="${role.role}">
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <div class="modal-footer">
+
+                                <button type="button"
+                                        class="btn btn-secondary"
+                                        data-bs-dismiss="modal">
+                                    Cancel
+                                </button>
+
+                                <button type="submit"
+                                        class="btn btn-info">
+                                    Delete
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal fade" id="editUserModal" tabindex="-1">
+
+                <div class="modal-dialog">
+                    <div class="modal-content">
+
+                        <form th:action="@{/admin/users/edit}" method="post" onsubmit="return validateRoles(this)">
+
+                            <div class="modal-header">
+                                <h5 class="modal-title">Edit user</h5>
+
+                                <button type="button"
+                                        class="btn-close"
+                                        data-bs-dismiss="modal">
+                                </button>
+                            </div>
+
+                            <div class="modal-body">
+
+
+                                <input type="hidden" id="editUserId" name="id">
+
+
+                                <input type="hidden"
+                                       th:name="${_csrf.parameterName}"
+                                       th:value="${_csrf.token}"/>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Username</label>
+                                    <input type="text"
+                                           id="editUsername"
+                                           name="username"
+                                           class="form-control"
+                                           title="Use only letters, spaces, and hyphens"
+                                           required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Password</label>
+                                    <input type="password"
+                                           id="editPassword"
+                                           name="password"
+                                           class="form-control"
+                                        title="Fill in the input field">
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Email</label>
+                                    <input type="email"
+                                           id="editEmail"
+                                           name="email"
+                                           class="form-control"
+                                        title="Fill in the input field"
+                                        required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Roles:</label>
+
+                                    <div th:each="role : ${allRoles}">
+                                        <div class="form-check">
+                                            <input class="form-check-input"
+                                                   type="checkbox"
+                                                   th:value="${role.id}"
+                                                   name="selectedRoleIds">
+
+                                            <label class="form-check-label"
+                                                   th:text="${role.role}">
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <div class="modal-footer">
+
+                                <button type="button"
+                                        class="btn btn-secondary"
+                                        data-bs-dismiss="modal">
+                                    Cancel
+                                </button>
+
+                                <button type="submit"
+                                        class="btn btn-info">
+                                    Save changes
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+    const deleteUserModal = document.getElementById('deleteUserModal');
+
+    deleteUserModal.addEventListener('show.bs.modal', function (event) {
+
+        // Кнопка, на которую нажал пользователь
+        const button = event.relatedTarget;
+
+        // Получаем данные фильма
+        const id = button.dataset.id;
+        const username = button.dataset.username;
+        const email = button.dataset.email;
+        const roles = button.dataset.roles;
+
+        // Заполняем поля модального окна
+        document.getElementById('deleteUserId').value = id;
+        document.getElementById('deleteUsername').value = username;
+        document.getElementById('deleteEmail').value = email;
+        document.querySelectorAll('input[name="selectedRoleIdsFD"]')
+            .forEach(checkbox => {
+                checkbox.checked = false;
+            });
+        document.querySelectorAll('input[name="selectedRoleIdsFD"]')
+            .forEach(checkbox => {
+                if (roles.includes(checkbox.value)) {
+                    checkbox.checked = true;
+                }
+            });
+
+    });
+</script>
+
+<script>
+    const editUserModal = document.getElementById('editUserModal');
+
+    editUserModal.addEventListener('show.bs.modal', function (event) {
+
+        // Кнопка, на которую нажал пользователь
+        const button = event.relatedTarget;
+
+        // Получаем данные фильма
+        const id = button.dataset.id;
+        const username = button.dataset.username;
+        const email = button.dataset.email;
+        const roles = (button.dataset.roles || '').split(',').filter(Boolean);
+
+        // Заполняем поля модального окна
+        document.getElementById('editUserId').value = id;
+        document.getElementById('editUsername').value = username;
+        document.getElementById('editPassword').value = '';
+        document.getElementById('editEmail').value = email;
+        document.querySelectorAll('input[name="selectedRoleIds"]')
+            .forEach(checkbox => {
+                checkbox.checked = false;
+            });
+        document.querySelectorAll('input[name="selectedRoleIds"]')
+            .forEach(checkbox => {
+                if (roles.includes(checkbox.value)) {
+                    checkbox.checked = true;
+                }
+            });
+
+    });
+</script>
+
+<script>
+    function validateRoles(form) {
+        // Ищем все отмеченные чекбоксы ролей внутри отправляемой формы
+        const checkedRoles = form.querySelectorAll('input[name="selectedRoleIds"]:checked');
+
+        if (checkedRoles.length === 0) {
+            alert("Выберите хотя бы одну роль!");
+            return false; // Отменяет отправку формы — модальное окно остаётся открытым!
+        }
+        return true; // Всё ок, отправляем форму на сервер
+    }
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
